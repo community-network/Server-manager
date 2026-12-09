@@ -39,7 +39,7 @@
   "scripts": {
     "preinstall": "npx only-allow pnpm",
     "build": "pnpm clean-dist && webpack --config=configs/webpack/prod.js",
-    "clean-dist": "rimraf dist/*",
+    "clean-dist": "rimraf dist",
     "lint": "eslint \"./src/**/*.{js,ts,tsx}\" --quiet",
     "start": "pnpm start-dev",
     "start-dev": "webpack serve --config=configs/webpack/dev.js --host 0.0.0.0 --port 3000",
@@ -64,6 +64,8 @@
     ]
   },
   "devDependencies": {
+    "@eslint/eslintrc": "3.1.0",
+    "@eslint/js": "9.10.0",
     "@swc/core": "^1.7.26",
     "@types/node": "^22.5.5",
     "@typescript-eslint/eslint-plugin": "^8.6.0",

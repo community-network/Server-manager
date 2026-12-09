@@ -306,18 +306,12 @@ function BfvServerManagement(props: {
   const { t } = useTranslation();
 
   const bfvCreateServer = useMutation({
-    mutationFn: (_: {
+    mutationFn: (request: {
       sid: string;
       playgroundId: string;
       checksum: string;
       serverRegion: string;
-    }) =>
-      OperationsApi.bfvCreateServer({
-        sid,
-        playgroundId,
-        checksum,
-        serverRegion,
-      }),
+    }) => OperationsApi.bfvCreateServer(request),
 
     onMutate: async () => {
       setApplyStatus(true);
@@ -327,14 +321,10 @@ function BfvServerManagement(props: {
       setApplyStatus(null);
     },
 
-    onError: async (error: React.SetStateAction<string>) => {
+    onError: async (error: unknown) => {
       setApplyStatus(false);
-      setError(error);
+      setError(getErrorMessage(error));
       setTimeout(() => setApplyStatus(null), 2000);
-    },
-
-    onSettled: async () => {
-      undefined;
     },
   });
 
@@ -350,13 +340,12 @@ function BfvServerManagement(props: {
 
     queryFn: () => OperationsApi.getBfvPlaygrounds({ sid }),
   });
-  if (!playgroundList) {
-    // TODO: add fake item list on loading
-    return <>{t("loading")}</>;
+  if (isError) {
+    return <>{`Error: ${getErrorMessage(error)}`}</>;
   }
 
-  if (isError) {
-    return <>{`Error ${error.code}: ${error.message}`}</>;
+  if (!playgroundList) {
+    return <>{t("loading")}</>;
   }
 
   const isDisabled =
@@ -378,22 +367,18 @@ function BfvServerManagement(props: {
       >
         <option value="">{t("server.game.bfvPlaygroundSelect")}</option>
         {playgroundList.playgrounds.map((value: IBfvPlayground, i: number) => {
-          if (!value.serverdesc.serverName.includes(serverName)) {
-            return (
-              <option
-                style={{ color: "#ffb0b0" }}
-                value={value.playgroundId}
-                key={i}
-              >{`${value.configName} -> ${value.serverdesc.serverName}`}</option>
-            );
-          } else {
-            return (
-              <option
-                value={value.playgroundId}
-                key={i}
-              >{`${value.configName} -> ${value.serverdesc.serverName}`}</option>
-            );
-          }
+          const playgroundServerName = value.serverdesc?.serverName ?? "";
+          return (
+            <option
+              style={
+                !playgroundServerName.includes(serverName)
+                  ? { color: "#ffb0b0" }
+                  : undefined
+              }
+              value={value.playgroundId}
+              key={i}
+            >{`${value.configName} -> ${playgroundServerName}`}</option>
+          );
         })}
       </select>
       <select
@@ -410,7 +395,7 @@ function BfvServerManagement(props: {
       </select>
       <Button
         name={t("server.game.startServer")}
-        disabled={isDisabled}
+        disabled={isDisabled || bfvCreateServer.isPending}
         callback={() => {
           bfvCreateServer.mutate({ sid, playgroundId, checksum, serverRegion });
         }}
@@ -427,6 +412,34 @@ function BfvServerManagement(props: {
       </h5>
     </ButtonRow>
   );
+}
+
+function getErrorMessage(error: unknown): string {
+  if (typeof error === "string") {
+    return error;
+  }
+  if (error instanceof Error) {
+    return error.message;
+  }
+  if (error && typeof error === "object") {
+    if ("message" in error && typeof error.message === "string") {
+      return error.message;
+    }
+    if ("error" in error) {
+      if (typeof error.error === "string") {
+        return error.error;
+      }
+      if (
+        error.error &&
+        typeof error.error === "object" &&
+        "message" in error.error &&
+        typeof error.error.message === "string"
+      ) {
+        return error.error.message;
+      }
+    }
+  }
+  return "Unknown error";
 }
 
 export function ServerInfoHolder(props: {
