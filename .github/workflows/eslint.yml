@@ -16,6 +16,13 @@ on:
     # The branches below must be a subset of the branches above
     branches: [ "master" ]
   schedule:
+    - name: Run SARIF differential gate
+      if: always() && hashFiles('eslint-results.sarif') != ''
+      uses: vovanmix-oss/sarif-baseline@v1
+      with:
+        head-sarif: 'eslint-results.sarif'
+        fail-on: 'error'
+        pr-comment: 'false'
     - cron: '30 20 * * 4'
 
 jobs:
